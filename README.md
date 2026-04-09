@@ -4,10 +4,6 @@
 
 *Accepted at ACL 2026 Findings*
 
-Xiaoyu Chen, Fengge Wu, Junsuo Zhao, Yun Fan
-
-[[Paper]](https://aclanthology.org/) [[arXiv]]()
-
 ## Overview
 
 CondenseFlow is an efficient latent space collaboration framework for LLM-based multi-agent systems. It introduces the **Latent Thought Condenser (LTC)**, a lightweight module that compresses KV caches into fixed-size semantic representations via learnable semantic probes, achieving **O(1) communication complexity** regardless of context length or collaboration depth.
@@ -136,10 +132,6 @@ condenseflow/
     year={2026}
 }
 ```
-
-## Acknowledgments
-
-This work was supported by the CAS Project for Young Scientists in Basic Research under Grant No. YSBR-040, and by the Beijing Natural Science Foundation under Grant No. 4262072 and Grant No. 4264133.
 
 ## License
 
