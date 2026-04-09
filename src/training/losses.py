@@ -232,20 +232,17 @@ class LTCLoss(nn.Module):
         """
         compression_dim = probe_matrix.shape[0]
 
-        # Normalize probes
-        normalized_probes = F.normalize(probe_matrix, dim=-1)
-
-        # Compute similarity matrix between probes
-        # similarity: [compression_dim, compression_dim]
-        similarity = torch.mm(normalized_probes, normalized_probes.t())
+        # Compute Q_c @ Q_c^T
+        # gram: [compression_dim, compression_dim]
+        gram = torch.mm(probe_matrix, probe_matrix.t())
 
         # Target is identity matrix
         identity = torch.eye(compression_dim, device=probe_matrix.device, dtype=probe_matrix.dtype)
 
-        # Frobenius norm
-        loss = torch.norm(similarity - identity, p='fro') ** 2
+        # Frobenius norm: ||Q_c Q_c^T - I_K||_F^2
+        loss = torch.norm(gram - identity, p='fro') ** 2
 
-        return loss / (compression_dim ** 2)
+        return loss
 
 
 class ReconstructionLoss(nn.Module):

@@ -10,15 +10,9 @@ from .base_agent import BaseAgent
 from ..models.ltc_wrapper import LTCWrapper
 
 
-PLANNER_SYSTEM_PROMPT = """You are a Planning Agent. Your role is to analyze the given problem and create a structured plan for solving it.
-
-Your responsibilities:
-1. Break down the problem into smaller, manageable steps
-2. Identify key concepts and requirements
-3. Outline a clear approach to solve the problem
-4. Consider potential challenges and edge cases
-
-Provide a clear, step-by-step plan that other agents can follow to solve the problem."""
+PLANNER_SYSTEM_PROMPT = """Role: You are a Distinguished Professor of Mathematics and Computer Science.
+Task: Given a complex problem, devise a comprehensive solution strategy. Decompose the problem into logical sub-tasks. Identify necessary theorems, formulas, and potential edge cases (e.g., boundary conditions, integer constraints).
+Constraint: Do not compute the final numerical answer yet. Focus on the logical path."""
 
 
 class PlannerAgent(BaseAgent):
@@ -63,24 +57,22 @@ class PlannerAgent(BaseAgent):
         """
         prompt = f"""System: {self.system_prompt}
 
-Problem to analyze:
-{question}
+Problem: {question}
+"""
+        if context:
+            prompt += f"""Previous context:
+{context}
 
-Please provide a detailed plan to solve this problem. Structure your response as:
-1. Problem Analysis: [Brief analysis of what the problem is asking]
-2. Key Concepts: [Important concepts or knowledge needed]
-3. Solution Steps: [Step-by-step approach]
-4. Potential Challenges: [Things to watch out for]
-
-Planner: """
+"""
+        prompt += "Planner: "
 
         return prompt
 
     def get_generation_kwargs(self) -> Dict[str, Any]:
         """Generation parameters for Planner"""
         return {
-            "max_new_tokens": 1024,
-            "temperature": 0.7,
+            "max_new_tokens": 2048,
+            "temperature": 0.6,
             "top_p": 0.95,
             "do_sample": True,
         }

@@ -14,6 +14,26 @@ from ..models.ltc_wrapper import LTCWrapper
 from ..agents import CriticAgent, SolverAgent
 
 
+# Stress test specific prompts (Appendix G.2 of the paper)
+ITERATIVE_SOLVER_PROMPT = """Role: You are an Iterative Mathematical Solver.
+Task: Solve the problem or refine your previous solution based on feedback.
+Instructions:
+1. Review the previous attempt and the Critic's feedback (if available).
+2. If the feedback points out errors, re-derive the affected steps carefully.
+3. If this is the first turn, solve from scratch.
+4. Maintain global consistency with the problem constraints.
+
+Format: End your response with: Answer: [final_answer]"""
+
+ITERATIVE_CRITIC_PROMPT = """Role: You are a Logical Consistency Checker.
+Task: Evaluate the Solver's latest proposal.
+Checklist:
+- Is the reasoning mathematically valid?
+- Are the calculations correct?
+- Does the solution satisfy ALL conditions in the problem statement (e.g., x > 0, integer solutions)?
+Output: Provide a concise verification report. If incorrect, point out exactly which step failed."""
+
+
 class StressTestPipeline(BasePipeline):
     """
     Stress test workflow: Solver <-> Critic iterative interaction
@@ -39,9 +59,15 @@ class StressTestPipeline(BasePipeline):
 
         self.max_rounds = max_rounds
 
-        # Initialize Agents
-        self.solver = SolverAgent(model_wrapper, communication_mode)
-        self.critic = CriticAgent(model_wrapper, communication_mode)
+        # Initialize Agents with iterative prompts
+        self.solver = SolverAgent(
+            model_wrapper, communication_mode,
+            system_prompt=ITERATIVE_SOLVER_PROMPT
+        )
+        self.critic = CriticAgent(
+            model_wrapper, communication_mode,
+            system_prompt=ITERATIVE_CRITIC_PROMPT
+        )
 
     def run(
         self,

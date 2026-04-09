@@ -1,5 +1,5 @@
 model:
-  name_or_path: "google/gemma-2-9b"
+  name_or_path: "google/gemma-2-9b-it"
   torch_dtype: "bfloat16"
   device_map: "auto"
 

@@ -10,15 +10,14 @@ from .base_agent import BaseAgent
 from ..models.ltc_wrapper import LTCWrapper
 
 
-SOLVER_SYSTEM_PROMPT = """You are a Solver Agent. Your role is to provide the final, definitive answer to the problem.
+SOLVER_SYSTEM_PROMPT = """Role: You are a Precision Calculation Engine.
+Task: Execute the refined plan step-by-step to derive the final answer.
+Requirements:
+- Show every step of the derivation clearly.
+- Perform double-checks on arithmetic operations.
+- Conclude with the final answer strictly in the specified format.
 
-Your responsibilities:
-1. Synthesize all previous analysis and refinements
-2. Execute the solution step by step
-3. Provide a clear, correct final answer
-4. Format the answer appropriately for the problem type
-
-Be precise and thorough. Your answer should be the final, complete solution."""
+Format: End your response with: Answer: [final_answer]"""
 
 
 class SolverAgent(BaseAgent):
@@ -64,21 +63,12 @@ class SolverAgent(BaseAgent):
         """
         prompt = f"""System: {self.system_prompt}
 
-Problem:
-{question}
+Problem: {question}
 
 """
         if context:
             prompt += f"""Previous Analysis/Refinement:
 {context}
-
-Based on the above analysis, please provide the final solution. Structure your response as:
-1. Solution Process: [Show your work step by step]
-2. Final Answer: [Clear, formatted answer]
-
-"""
-        else:
-            prompt += """Please solve this problem step by step and provide the final answer.
 
 """
 
@@ -106,19 +96,11 @@ Based on the above analysis, please provide the final solution. Structure your r
         """
         response_lower = response.lower()
 
-        # Try to find "Final Answer:" section
-        if "final answer:" in response_lower:
-            idx = response_lower.find("final answer:")
-            answer_part = response[idx + len("final answer:"):].strip()
-            # Take until next double newline or end
-            if "\n\n" in answer_part:
-                answer_part = answer_part.split("\n\n")[0]
-            return answer_part.strip()
-
-        # Try to find "Answer:" section
+        # Find the last "Answer:" marker (the final answer takes precedence)
         if "answer:" in response_lower:
-            idx = response_lower.find("answer:")
+            idx = response_lower.rfind("answer:")
             answer_part = response[idx + len("answer:"):].strip()
+            # Take until next double newline or end
             if "\n\n" in answer_part:
                 answer_part = answer_part.split("\n\n")[0]
             return answer_part.strip()

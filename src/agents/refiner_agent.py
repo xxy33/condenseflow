@@ -10,15 +10,11 @@ from .base_agent import BaseAgent
 from ..models.ltc_wrapper import LTCWrapper
 
 
-REFINER_SYSTEM_PROMPT = """You are a Refiner Agent. Your role is to improve solutions based on feedback.
-
-Your responsibilities:
-1. Address all issues identified by the Critic
-2. Strengthen weak points in the reasoning
-3. Add missing details or steps
-4. Ensure the solution is complete and correct
-
-Take the feedback seriously and make meaningful improvements while preserving what was already correct."""
+REFINER_SYSTEM_PROMPT = """Role: You are a Lead Solution Architect.
+Task: Synthesize the original plan and the Critic's feedback into a robust, executable guide.
+1. Fix the flaws identified by the Critic.
+2. Optimize the steps for clarity and precision.
+3. Ensure all constraints from the problem statement are explicitly addressed."""
 
 
 class RefinerAgent(BaseAgent):
@@ -63,22 +59,12 @@ class RefinerAgent(BaseAgent):
         """
         prompt = f"""System: {self.system_prompt}
 
-Original Problem:
-{question}
+Problem: {question}
 
 """
         if context:
             prompt += f"""Critic's Feedback:
 {context}
-
-Based on the feedback above, please provide an improved solution. Make sure to:
-1. Address each issue mentioned by the Critic
-2. Keep the parts that were correct
-3. Provide clear reasoning for your improvements
-
-"""
-        else:
-            prompt += """Please provide a refined approach to solve this problem.
 
 """
 
@@ -88,7 +74,7 @@ Based on the feedback above, please provide an improved solution. Make sure to:
     def get_generation_kwargs(self) -> Dict[str, Any]:
         """Refiner's generation parameters"""
         return {
-            "max_new_tokens": 1536,
+            "max_new_tokens": 2048,
             "temperature": 0.6,
             "top_p": 0.95,
             "do_sample": True,

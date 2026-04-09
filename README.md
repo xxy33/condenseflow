@@ -1,17 +1,21 @@
 # CondenseFlow
 
-An efficient latent space collaboration framework for multi-agent LLM systems.
+**CondenseFlow: Scalable Latent Space Collaboration via Semantic Compression for Multi-Agent Systems**
+
+*Accepted at ACL 2026 Findings*
+
+Xiaoyu Chen, Fengge Wu, Junsuo Zhao, Yun Fan
+
+[[Paper]](https://aclanthology.org/) [[arXiv]]()
 
 ## Overview
 
-CondenseFlow implements a **Latent Thought Condenser (LTC)** module that compresses KV Cache into fixed-size semantic representations, achieving **O(1) communication complexity** in multi-agent collaboration.
+CondenseFlow is an efficient latent space collaboration framework for LLM-based multi-agent systems. It introduces the **Latent Thought Condenser (LTC)**, a lightweight module that compresses KV caches into fixed-size semantic representations via learnable semantic probes, achieving **O(1) communication complexity** regardless of context length or collaboration depth.
 
-## Features
-
-- **LTC Module**: Learnable semantic probes for KV Cache compression
-- **O(1) Communication**: Fixed-size latent representations regardless of context length
-- **Multi-Agent Pipelines**: Standard 4-agent and stress test pipelines
-- **Multiple Benchmarks**: Support for AIME, GPQA, MBPP, MedQA evaluation
+Key results:
+- **>99% KV cache memory reduction** compared to dense latent transfer
+- **~20% inference latency reduction** under extended interaction
+- **<2% accuracy degradation** across 7 benchmarks and 6 models
 
 ## Installation
 
@@ -29,112 +33,82 @@ from src.pipelines.standard_pipeline import StandardPipeline
 
 # Load model with LTC
 model = LTCWrapper(
-    model_name_or_path="meta-llama/Llama-3-8B",
+    model_name_or_path="Qwen/Qwen3-8B-Instruct",
     ltc_checkpoint="./checkpoints/ltc.pt"
 )
 
-# Run standard pipeline
+# Run standard 4-agent pipeline (Planner -> Critic -> Refiner -> Solver)
 pipeline = StandardPipeline(model, communication_mode="condenseflow")
-result = pipeline.run("What is 2 + 2?")
+result = pipeline.run("Solve this math problem...")
 print(result["answer"])
 ```
 
-## Scripts Usage
+## Scripts
 
 ### 1. Train LTC Module
 
-Train the Latent Thought Condenser module:
-
 ```bash
 python scripts/train_ltc.py \
-    --model_config configs/model/llama3_8b.yaml \
-    --training_config configs/training/default.yaml \
-    --output_dir ./outputs/ltc_training \
-    --use_wandb
+    --model_config configs/model/qwen3_14b.yaml \
+    --training_config configs/training/ltc_default.yaml \
+    --output_dir ./outputs/ltc_training
 ```
 
-**Parameters:**
-- `--model_config`: Path to model configuration file (required)
-- `--training_config`: Path to training configuration file (required)
-- `--output_dir`: Output directory for checkpoints
-- `--resume_from`: Resume training from checkpoint
-- `--use_wandb`: Enable wandb logging
-
-### 2. Evaluate Model
-
-Evaluate CondenseFlow on benchmarks:
+### 2. Evaluate on Benchmarks
 
 ```bash
 python scripts/evaluate.py \
-    --model_config configs/model/llama3_8b.yaml \
+    --model_config configs/model/qwen3_14b.yaml \
     --ltc_checkpoint ./outputs/ltc_training/checkpoint.pt \
-    --benchmarks aime2024 gpqa mbpp \
+    --benchmarks aime2024 aime2025 hmmt2025 gpqa mbpp medqa livecodebench \
     --communication_modes text dense condenseflow \
     --num_runs 5
 ```
 
-**Parameters:**
-- `--model_config`: Path to model configuration file (required)
-- `--ltc_checkpoint`: Path to trained LTC checkpoint (required)
-- `--benchmarks`: List of benchmarks to evaluate (default: aime2024)
-- `--communication_modes`: Communication modes to compare
-- `--num_runs`: Number of evaluation runs (default: 5)
-
-### 3. Analyze Compression
-
-Analyze LTC compression quality:
-
-```bash
-python scripts/analyze_compression.py \
-    --model_config configs/model/llama3_8b.yaml \
-    --ltc_checkpoint ./outputs/ltc_training/checkpoint.pt \
-    --output_dir ./analysis/compression
-```
-
-**Parameters:**
-- `--model_config`: Path to model configuration file (required)
-- `--ltc_checkpoint`: Path to trained LTC checkpoint (required)
-- `--output_dir`: Output directory for analysis results
-- `--num_samples`: Number of samples for analysis (default: 10)
-
-### 4. Run Standard Protocol
-
-Run the standard 4-agent collaboration pipeline (Planner → Critic → Refiner → Solver):
+### 3. Run Standard Protocol
 
 ```bash
 python scripts/run_standard_protocol.py \
-    --model_config configs/model/llama3_8b.yaml \
+    --model_config configs/model/qwen3_14b.yaml \
     --ltc_checkpoint ./outputs/ltc_training/checkpoint.pt \
-    --question "Solve this math problem..." \
-    --communication_mode condenseflow \
-    --verbose
+    --question "Find the sum of all integer bases b > 9 for which 17_b is a divisor of 97_b." \
+    --communication_mode condenseflow
 ```
 
-**Parameters:**
-- `--model_config`: Path to model configuration file (required)
-- `--ltc_checkpoint`: Path to trained LTC checkpoint (required)
-- `--question`: Single question to process
-- `--benchmark`: Load questions from benchmark instead
-- `--communication_mode`: Communication mode (default: condenseflow)
-
-### 5. Run Stress Test
-
-Test model robustness with iterative Solver-Critic interactions:
+### 4. Run Stress Test
 
 ```bash
 python scripts/run_stress_test.py \
-    --model_config configs/model/llama3_8b.yaml \
+    --model_config configs/model/qwen3_14b.yaml \
     --ltc_checkpoint ./outputs/ltc_training/checkpoint.pt \
-    --benchmark aime2024 \
+    --benchmark aime2025 \
     --max_rounds 20 \
     --communication_mode condenseflow
 ```
 
-**Parameters:**
-- `--model_config`: Path to model configuration file (required)
-- `--ltc_checkpoint`: Path to trained LTC checkpoint (required)
-- `--benchmark`: Benchmark to load questions from (default: aime2024)
-- `--max_rounds`: Maximum iteration rounds (default: 20)
+### 5. Analyze Compression
+
+```bash
+python scripts/analyze_compression.py \
+    --model_config configs/model/qwen3_14b.yaml \
+    --ltc_checkpoint ./outputs/ltc_training/checkpoint.pt \
+    --output_dir ./analysis
+```
+
+## Supported Models
+
+| Scale | Models |
+|-------|--------|
+| Small (~8B) | Qwen3-8B-Instruct, LLaMA-3.1-8B-Instruct, Gemma-2-9b-it |
+| Mid (~14B) | Qwen3-14B, DeepSeek-R1-Distill-Qwen-14B, Ring-mini-2.0 |
+
+## Communication Modes
+
+| Mode | Description | Memory Scaling |
+|------|-------------|----------------|
+| `text` | Natural language exchange | O(R * T) |
+| `dense` | Full KV cache transfer | O(R * T * L * d_h) |
+| `condenseflow` | LTC-compressed representations | O(K * L * d_h) = O(1) |
 
 ## Project Structure
 
@@ -142,23 +116,30 @@ python scripts/run_stress_test.py \
 condenseflow/
 ├── src/
 │   ├── models/          # LTC module and model wrappers
-│   ├── agents/          # Multi-agent implementations
-│   ├── pipelines/       # Collaboration pipelines
-│   ├── training/        # Training infrastructure
-│   ├── evaluation/      # Evaluation and benchmarks
-│   └── utils/           # Utility functions
+│   ├── agents/          # Agent implementations (Planner, Critic, Refiner, Solver)
+│   ├── pipelines/       # Standard 4-agent and stress test pipelines
+│   ├── training/        # LTC training (losses, dataset, trainer)
+│   ├── evaluation/      # Benchmarks and metrics
+│   └── utils/           # Configuration, logging, memory tracking
 ├── scripts/             # Entry point scripts
-├── configs/             # Configuration files
+├── configs/             # Model and evaluation configurations
 └── tests/               # Unit tests
 ```
 
-## Communication Modes
+## Citation
 
-| Mode | Description |
-|------|-------------|
-| `text` | Pure text communication between agents |
-| `dense` | Full KV Cache transmission |
-| `condenseflow` | LTC-compressed latent representations |
+```bibtex
+@inproceedings{chen2026condenseflow,
+    title={CondenseFlow: Scalable Latent Space Collaboration via Semantic Compression for Multi-Agent Systems},
+    author={Xiaoyu Chen and Fengge Wu and Junsuo Zhao and Yun Fan},
+    booktitle={Findings of the Association for Computational Linguistics: ACL 2026},
+    year={2026}
+}
+```
+
+## Acknowledgments
+
+This work was supported by the CAS Project for Young Scientists in Basic Research under Grant No. YSBR-040, and by the Beijing Natural Science Foundation under Grant No. 4262072 and Grant No. 4264133.
 
 ## License
 

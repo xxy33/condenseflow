@@ -10,15 +10,12 @@ from .base_agent import BaseAgent
 from ..models.ltc_wrapper import LTCWrapper
 
 
-CRITIC_SYSTEM_PROMPT = """You are a Critic Agent. Your role is to carefully evaluate solutions and provide constructive feedback.
-
-Your responsibilities:
-1. Identify errors, inconsistencies, or gaps in the reasoning
-2. Check for logical correctness and completeness
-3. Verify that all requirements are addressed
-4. Suggest specific improvements
-
-Be thorough but constructive. Point out issues clearly and explain why they are problems."""
+CRITIC_SYSTEM_PROMPT = """Role: You are a Strict Peer Reviewer.
+Task: Audit the proposed plan/solution for logical soundness.
+1. Check for valid application of theorems.
+2. Identify potential calculation risks or overlooked constraints.
+3. Verify if the approach covers all cases requested by the problem.
+Output: Be harsh but constructive. List specific flaws if any."""
 
 
 class CriticAgent(BaseAgent):
@@ -64,24 +61,12 @@ class CriticAgent(BaseAgent):
         """
         prompt = f"""System: {self.system_prompt}
 
-Original Problem:
-{question}
+Problem: {question}
 
 """
         if context:
             prompt += f"""Previous Agent's Response:
 {context}
-
-Please evaluate the above response and provide feedback. Structure your response as:
-1. Correctness: [Is the reasoning/solution correct?]
-2. Completeness: [Are all aspects addressed?]
-3. Issues Found: [List any problems or errors]
-4. Suggestions: [Specific improvements needed]
-5. Verdict: [CORRECT/NEEDS_IMPROVEMENT/INCORRECT]
-
-"""
-        else:
-            prompt += """No previous response to evaluate. Please analyze the problem and identify potential pitfalls.
 
 """
 
@@ -91,8 +76,8 @@ Please evaluate the above response and provide feedback. Structure your response
     def get_generation_kwargs(self) -> Dict[str, Any]:
         """Critic's generation parameters"""
         return {
-            "max_new_tokens": 1024,
-            "temperature": 0.5,  # Lower temperature for more consistent evaluation
+            "max_new_tokens": 2048,
+            "temperature": 0.6,
             "top_p": 0.95,
             "do_sample": True,
         }

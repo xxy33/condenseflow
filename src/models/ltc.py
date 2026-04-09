@@ -60,10 +60,7 @@ class LatentThoughtCondenser(nn.Module):
             torch.randn(compression_dim, kv_dim) * init_std
         )
 
-        # Independent LayerNorm parameters for each layer
-        self.key_layer_norms = nn.ModuleList([
-            nn.LayerNorm(kv_dim) for _ in range(num_layers)
-        ])
+        # Independent LayerNorm parameters for each layer (applied to value vectors only)
         self.value_layer_norms = nn.ModuleList([
             nn.LayerNorm(kv_dim) for _ in range(num_layers)
         ])
@@ -105,8 +102,7 @@ class LatentThoughtCondenser(nn.Module):
             compressed_keys = torch.bmm(attn_weights, keys)
             compressed_values = torch.bmm(attn_weights, values)
 
-            # Apply layer normalization
-            compressed_keys = self.key_layer_norms[layer_idx](compressed_keys)
+            # Apply layer normalization to value vectors
             compressed_values = self.value_layer_norms[layer_idx](compressed_values)
 
             compressed_cache[layer_idx] = (compressed_keys, compressed_values)
@@ -199,7 +195,6 @@ class LatentThoughtCondenser(nn.Module):
         compressed_keys = torch.bmm(attn_weights, keys)
         compressed_values = torch.bmm(attn_weights, values)
 
-        compressed_keys = self.key_layer_norms[layer_idx](compressed_keys)
         compressed_values = self.value_layer_norms[layer_idx](compressed_values)
 
         return compressed_keys, compressed_values, attn_weights
